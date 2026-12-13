@@ -6,7 +6,7 @@
 
 A turn-based tactics campaign on Vesskar, the Drowned Ledger Coast. Command Mara (Warden), Ivo (Needle), Sella (Bellringer), Bram (Sapper) and Noor (Tidecaller) against Vesska the Ledger-Keeper and her named captains — Rook, Yara, Oss, Lume, Vane, then Vesska herself.
 
-**The twist:** every death is a debt in Vesska's ledger. Every 2 deaths the tide rises and low ground drowns — elevation 0 first, then 1. Kill fast and you flood your own retreat; climb first and kill from the high rock. Dashed tiles flood next, flooded tiles cost 3 to cross and bite for 3 HP, and Mara can shove foes into the water she helped raise.
+**The twist:** every death is a debt in Vesska's ledger. Every 3 deaths the tide rises and low ground drowns — elevation 0 first, then 1. Kill fast and you flood your own retreat; climb first and kill from the high rock. Dashed tiles flood next, flooded tiles cost 3 to cross and bite for 3 HP, and Mara can shove foes into the water she helped raise.
 
 **Depth:** speed-based initiative queue (heroes and foes interleave), terrain cover (pine −20 hit, ruin −30), elevation (+10 hit), line of sight, counters, and combining abilities — Ivo's mark (+25 hit/+20 crit for everyone), Noor's chain lightning through WET foes, Bram's cover-blasting salt charge, Sella's slowing toll, Mara's shield aura and bash. Between maps, spend bounty gold on 6 company upgrades.
 
