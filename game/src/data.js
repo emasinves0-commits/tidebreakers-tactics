@@ -1,0 +1,72 @@
+// data.js — the drowned coast of Vesskar: classes, maps, rival captains, upgrades.
+// Every kill raises the tide. The map you win on is the map you flood.
+export const TITLE = "TIDEBREAKERS";
+export const TAGLINE = "every kill raises the tide that drowns your own high ground";
+export const WORLD = "Vesskar, the Drowned Ledger Coast";
+export const RIVAL = "Vesska the Ledger-Keeper";
+
+export const TERRAIN = {
+  ".": { name: "Salt flat", elev: 1, move: 1, cover: 0, color: "#c9b183", dark: "#a8905f" },
+  "~": { name: "Low marsh", elev: 0, move: 2, cover: 0, color: "#8fae7a", dark: "#6d8a5c" },
+  f: { name: "Pine stand", elev: 1, move: 2, cover: 20, color: "#4d7a52", dark: "#37573c" },
+  h: { name: "High rock", elev: 2, move: 2, cover: 10, color: "#9b8d7d", dark: "#776a5c" },
+  r: { name: "Ruin wall", elev: 1, move: 2, cover: 30, color: "#b0a294", dark: "#857a6b" },
+  w: { name: "Open water", elev: -1, move: 99, cover: 0, color: "#2e6f8e", dark: "#1f526b" },
+  b: { name: "Tide beacon", elev: 2, move: 1, cover: 10, color: "#d8c27a", dark: "#b39a4e" },
+};
+
+export const CLASSES = {
+  warden:    { label: "Warden",    hp: 34, move: 4, range: 1, dmg: 9,  hit: 88, crit: 5,  speed: 5, armor: 3, glyph: "W", color: "#e8b34b", ability: "shieldbash",
+               blurb: "Shield-bash shoves a foe 1 tile. Allies beside Mara gain +2 armor." },
+  needle:    { label: "Needle",    hp: 24, move: 5, range: 4, dmg: 8,  hit: 82, crit: 15, speed: 9, armor: 0, glyph: "N", color: "#7fd4c1", ability: "mark",
+               blurb: "Mark: +25 hit and +20 crit against the marked foe for everyone." },
+  bellringer:{ label: "Bellringer",hp: 26, move: 4, range: 3, dmg: 7,  hit: 84, crit: 5,  speed: 7, armor: 1, glyph: "B", color: "#c9a7eb", ability: "toll",
+               blurb: "Toll: bell-blast slows every foe within 2 tiles (−2 move, −15 hit)." },
+  sapper:    { label: "Sapper",    hp: 28, move: 4, range: 3, dmg: 10, hit: 78, crit: 10, speed: 6, armor: 1, glyph: "S", color: "#ef8354", ability: "saltcharge",
+               blurb: "Salt charge: splash damage that blasts cover off a tile for good." },
+  tidecaller:{ label: "Tidecaller",hp: 25, move: 4, range: 3, dmg: 8,  hit: 86, crit: 8,  speed: 8, armor: 0, glyph: "T", color: "#6ab0e8", ability: "chain",
+               blurb: "Chain lightning leaps between WET foes. Can mend an ally instead." },
+  raider:    { label: "Raider",    hp: 22, move: 5, range: 1, dmg: 8,  hit: 84, crit: 8,  speed: 8, armor: 1, glyph: "R", color: "#d95d5d", ability: "none", blurb: "Fast blade of the Ledger-Keeper." },
+  arbalest:  { label: "Arbalest",  hp: 18, move: 4, range: 4, dmg: 9,  hit: 80, crit: 12, speed: 6, armor: 0, glyph: "A", color: "#b85450", ability: "none", blurb: "Bolt-thrower. Loves high rock." },
+  brute:     { label: "Brute",     hp: 32, move: 3, range: 1, dmg: 12, hit: 80, crit: 5,  speed: 4, armor: 2, glyph: "U", color: "#8e44ad", ability: "none", blurb: "Slow wall of wet muscle." },
+  hexer:     { label: "Hexer",     hp: 19, move: 4, range: 3, dmg: 9,  hit: 85, crit: 10, speed: 7, armor: 0, glyph: "X", color: "#5d6d7e", ability: "none", blurb: "Drowns your aim: hits slow you." },
+  captain:   { label: "Captain",   hp: 36, move: 4, range: 2, dmg: 11, hit: 88, crit: 12, speed: 7, armor: 2, glyph: "★", color: "#f4d35e", ability: "none", blurb: "Named rival. Rout the captain, rout the map." },
+};
+
+export const HEROES = [
+  { name: "Mara", cls: "warden" }, { name: "Ivo", cls: "needle" },
+  { name: "Sella", cls: "bellringer" }, { name: "Bram", cls: "sapper" },
+  { name: "Noor", cls: "tidecaller" },
+];
+
+// 6 maps, 12x9. Legend in TERRAIN. Heroes enter left, foes hold the right.
+export const MAPS = [
+  { name: "1 · Saltgate Landing", captain: "Captain Rook", objective: "Rout Captain Rook before the tide takes the landing",
+    rows: ["~~..ff...h..","~....f..hh..","..r....f....","....~~....r.",".f..~~..ff..","....~~......","..h....r..f.",".hh...ff....","~~....f...h."],
+    foes: [["raider",9,2],["raider",10,5],["arbalest",11,1],["captain",10,4]] },
+  { name: "2 · The Pine Ledger", captain: "Captain Yara", objective: "Rout Captain Yara — the pines hide her arbalests",
+    rows: ["..ff...ff.h.",".f..r.f.....","..f....ff.r.","~...~~...f..","....~~..b...",".r..~~....f.","....f...ff..",".h....r.....","..ff...h..f."],
+    foes: [["raider",9,3],["arbalest",10,0],["arbalest",11,6],["hexer",10,4],["captain",11,4]] },
+  { name: "3 · Ruins of Account", captain: "Captain Oss", objective: "Rout Captain Oss among the ruin walls",
+    rows: ["..r..r...h..","....r....r..",".f....~~....","..r..~~..r..","....b~~.....",".r....~~.f..","....r.......","..h...r..r..","....f....h.."],
+    foes: [["brute",9,4],["raider",10,2],["raider",10,6],["arbalest",11,3],["captain",11,5]] },
+  { name: "4 · Marsh of Debts", captain: "Captain Lume", objective: "Rout Captain Lume — low marsh floods first, climb early",
+    rows: ["~~~~..ff....","~~..~~....h.","..~~...r....",".~~..~~..f..","....b~~.....","..~~...~~...",".f..~~...r..","..~~....~~..","~~~~..h..~~."],
+    foes: [["raider",8,2],["raider",9,6],["hexer",10,4],["arbalest",11,1],["brute",10,5],["captain",11,4]] },
+  { name: "5 · High Rock Audit", captain: "Captain Vane", objective: "Rout Captain Vane on the high rock — elevation is armor",
+    rows: ["..hh...hh...",".h..f....h..","....r..hh...",".f....f.....","..b....r..f.",".....f......",".hh...r..hh.","....f....h..","..h....ff..."],
+    foes: [["arbalest",10,0],["arbalest",11,7],["raider",9,4],["hexer",10,3],["brute",10,5],["captain",11,4]] },
+  { name: "6 · Vesska's Counting House", captain: "Vesska the Ledger-Keeper", objective: "Rout Vesska herself. Every name in her ledger is a wave.",
+    rows: ["~.ff...rr.h.","....r....r..",".h...~~..f..","..f..~~..r..","....b~~..b..","..r..~~.....",".f....~~.h..","....r....f..","~..ff...rr.."],
+    foes: [["raider",9,1],["raider",9,7],["arbalest",11,0],["hexer",10,3],["brute",10,5],["arbalest",11,8],["captain",11,4]] },
+];
+
+export const UPGRADES = [
+  { id: "boots", name: "Tide Boots", text: "+1 move for the whole company", cost: 60 },
+  { id: "edge", name: "Ledger Edge", text: "+2 damage for the whole company", cost: 80 },
+  { id: "plate", name: "Salt Plate", text: "+1 armor for the whole company", cost: 70 },
+  { id: "mend", name: "Field Mending", text: "Heal every hero to full", cost: 50 },
+  { id: "eye", name: "Beacon Eye", text: "+8 hit for the whole company", cost: 70 },
+  { id: "heart", name: "Second Heart", text: "+6 max HP for the whole company", cost: 90 },
+];
+export const CONTENT_LINE = "6 maps · 5 hero classes · 5 foe kinds · 6 upgrades · 1 rising tide";
