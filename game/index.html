@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIDEBREAKERS — every kill raises the tide that drowns your own high ground</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">🌊 TIDEBREAKERS <span>every kill raises the tide that drowns your own high ground · 6 maps · 5 hero classes · 5 foe kinds · 6 upgrades</span></div>
+  <div id="objective"></div>
+  <div id="stats"></div>
+</header>
+<main>
+  <aside id="left">
+    <div id="queue" class="panel"></div>
+    <div id="tidebar"></div>
+    <div class="panel legend">
+      <h3>🗺 Terrain ledger</h3>
+      <div>🌲 Pine cover −20 hit · 🧱 Ruin −30 · ⛰ High rock +10 hit</div>
+      <div>▮ pips = elevation · dashed blue = floods next</div>
+      <div>💧 WET foes chain lightning · 🌊 flood bites 3 HP</div>
+    </div>
+  </aside>
+  <section id="stage">
+    <canvas id="board" width="768" height="576"></canvas>
+    <div id="actions">
+      <button id="abilityBtn">✨ Ability [Q]</button>
+      <button id="endBtn">⏭ End turn [Space]</button>
+      <button id="helpBtn">📖 Help [H]</button>
+      <button id="restartBtn">↻ Restart map</button>
+    </div>
+  </section>
+  <aside id="right">
+    <div id="unitcard" class="panel"></div>
+    <div id="forecast" class="panel"></div>
+    <div id="log" class="panel"></div>
+  </aside>
+</main>
+<footer>Mara · Ivo · Sella · Bram · Noor vs Vesska the Ledger-Keeper — Vesskar, the Drowned Ledger Coast · WASD/arrows + Enter · Q ability · Space end turn · M mute</footer>
+<div id="overlay"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
