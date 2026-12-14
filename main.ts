@@ -1,5 +1,6 @@
-// TIDEBREAKERS — every kill raises the tide that drowns your own high ground: 6 maps,
-// 5 hero classes, 5 foe kinds, 6 upgrades, 1 rising tide. A turn-based tactics campaign on
+// TIDEBREAKERS II — every kill raises the tide that drowns your own high ground: 12 maps,
+// 5 heroes, 8 foe kinds, 12 upgrades, flank + overwatch + threat zone, party levels, boss nova.
+// A turn-based tactics campaign on
 // Vesskar, the Drowned Ledger Coast: Mara, Ivo, Sella, Bram and Noor against Vesska the
 // Ledger-Keeper and her named captains. Every 3 deaths the tide rises and low ground drowns,
 // so killing fast floods your own retreat. The game is this directory's game/ folder, plain
