@@ -7,17 +7,50 @@ export function makeUnit(name, cls, side, x, y, bonuses) {
   const c = CLASSES[cls];
   const u = { id: uid++, name, cls, side, x, y, hp: c.hp, maxHp: c.hp, move: c.move, range: c.range,
     dmg: c.dmg, hit: c.hit, crit: c.crit, speed: c.speed, armor: c.armor, glyph: c.glyph, color: c.color,
-    ability: c.ability, moveLeft: c.move, acted: false, marked: false, slowed: false, cooldown: 0, px: x, py: y };
+    ability: c.ability, moveLeft: c.move, acted: false, marked: false, slowed: false, cooldown: 0, px: x, py: y,
+    overwatch: false, novaFired: false, level: 1 };
   if (side === "hero" && bonuses) {
     u.move += bonuses.move; u.dmg += bonuses.dmg; u.armor += bonuses.armor;
     u.hit += bonuses.hit; u.maxHp += bonuses.hp; u.hp += bonuses.hp; u.moveLeft = u.move;
+    u.crit += bonuses.crit || 0; u.speed += bonuses.swift || 0;
+    if (u.range > 1) u.range += bonuses.scope || 0;
+    u.level = bonuses.level || 1;
   }
   return u;
 }
 
 export function newCampaign() {
-  return { mapIndex: 0, gold: 120, score: 0, bonuses: { move: 0, dmg: 0, armor: 0, hit: 0, hp: 0 },
+  return { mapIndex: 0, gold: 120, score: 0, partyLevel: 1, partyXp: 0,
+           bonuses: { move: 0, dmg: 0, armor: 0, hit: 0, hp: 0, crit: 0, watch: 0, ward: 0, swift: 0, scope: 0, xp: 0, level: 1 },
            heroHp: null, ledger: [], phase: "title" };
+}
+// Party XP: every foe felled feeds the company. 100 XP = level up: +2 dmg, +4 max HP, +4 hit for all.
+export function gainPartyXp(state, amount) {
+  const c = state.campaign;
+  c.partyXp += Math.round(amount * (1 + 0.5 * (c.bonuses.xp || 0)));
+  while (c.partyXp >= 100) {
+    c.partyXp -= 100; c.partyLevel++; c.bonuses.level = c.partyLevel;
+    c.bonuses.dmg += 2; c.bonuses.hp += 4; c.bonuses.hit += 4;
+    for (const h of heroesAlive(state)) { h.level = c.partyLevel; h.dmg += 2; h.maxHp += 4; h.hp += 4; h.hit += 4; floater(state, h, "LEVEL " + c.partyLevel + "!", "#ffd166"); }
+    log(state, "★ PARTY LEVEL " + c.partyLevel + "! +2 dmg, +4 max HP, +4 hit for every hero.");
+  }
+}
+// Overwatch: end a hero's turn watching — the first foe to move in range eats a reaction shot.
+export function setOverwatch(state, unit) {
+  unit.overwatch = true; unit.acted = true;
+  log(state, "👁 " + unit.name + " goes on OVERWATCH — first foe to move in range " + unit.range + " gets shot.");
+  return true;
+}
+export function triggerOverwatch(state, mover) {
+  for (const watcher of heroesAlive(state)) {
+    if (!watcher.overwatch || mover.hp <= 0) continue;
+    if (!canAttack(state, watcher, mover)) continue;
+    watcher.overwatch = false;
+    const dmg = Math.max(1, watcher.dmg - mover.armor) + (state.campaign.bonuses.watch || 0);
+    mover.hp -= dmg; floater(state, mover, "overwatch −" + dmg, "#ffd166");
+    log(state, "👁 OVERWATCH! " + watcher.name + " reaction-shoots " + mover.name + " for " + dmg + ".");
+    checkDeath(state, mover, watcher);
+  }
 }
 
 export function startMap(campaign, seed) {
@@ -63,9 +96,10 @@ export function beginTurn(state, unit) {
   if (unit.cooldown > 0) unit.cooldown--;
   const t = tileAt(state, unit.x, unit.y);
   if (t.flooded && unit.hp > 0) {
-    unit.hp -= 3;
-    floater(state, unit, "−3 tide", "#6ab0e8");
-    log(state, "🌊 " + unit.name + " is caught by the tide (−3 HP). Climb!");
+    const bite = unit.side === "hero" && state.campaign.bonuses.ward ? 1 : 3;
+    unit.hp -= bite;
+    floater(state, unit, "−" + bite + " tide", "#6ab0e8");
+    log(state, "🌊 " + unit.name + " is caught by the tide (−" + bite + " HP). Climb!");
     checkDeath(state, unit, null);
   }
 }
@@ -83,6 +117,7 @@ export function checkDeath(state, unit, killer) {
     const bounty = unit.cls === "captain" ? 100 : 25;
     state.campaign.gold += bounty; state.campaign.score += bounty * 4;
     log(state, "💀 " + unit.name + " falls" + (killer ? " to " + killer.name : "") + ". Bounty +" + bounty + "g. Deaths " + state.deaths + ".");
+    gainPartyXp(state, unit.cls === "captain" ? 60 : 25);
   } else {
     log(state, "💀 " + unit.name + " is down! The tide still takes its payment. Deaths " + state.deaths + ".");
   }
@@ -120,6 +155,13 @@ export function resolveAttack(state, atk, def, opts = {}) {
   if (def.cls === "hexer" && atk.side === "hero") { /* hexer curse handled below on its own attacks */ }
   if (atk.cls === "hexer") { def.slowed = true; log(state, "🕸 " + def.name + " is hex-slowed (−2 move, −15 hit)."); }
   const died = checkDeath(state, def, atk);
+  // Boss nova: a captain driven to half HP answers with a tide-blast on every adjacent hero, once.
+  if (!died && def.cls === "captain" && !def.novaFired && def.hp <= def.maxHp / 2) {
+    def.novaFired = true;
+    let blasted = 0;
+    for (const h of heroesAlive(state)) if (dist(h, def) <= 1) { h.hp -= 8; floater(state, h, "NOVA −8", "#f4d35e"); checkDeath(state, h, def); blasted++; }
+    log(state, "💥 TIDE-NOVA! " + def.name + " at half HP blasts " + blasted + " adjacent hero(es) for 8. Do not crowd a captain.");
+  }
   if (!died && !opts.noCounter && f.counter > 0 && atk.hp > 0) {
     atk.hp -= f.counter;
     floater(state, atk, "counter −" + f.counter, "#ffa07a");

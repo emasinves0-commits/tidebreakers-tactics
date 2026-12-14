@@ -1,6 +1,6 @@
-// render.js — canvas board painter + DOM HUD. Readable grid, distinct silhouettes.
+// render.js — canvas board painter + DOM HUD: threat zone, flank forecast, big silhouettes, readable grid.
 import { CLASSES, CONTENT_LINE } from "./data.js";
-import { W, H, canAttack, floodWarning, forecast, key, moveField, tileAt } from "./rules.js";
+import { W, H, canAttack, floodWarning, forecast, key, moveField, threatZone, tileAt } from "./rules.js";
 import { activeUnit, foesAlive, heroesAlive } from "./state.js";
 
 export const TILE = 64;
@@ -13,7 +13,11 @@ export function drawBoard(ctx, state, ui, now) {
   const warn = new Set(floodWarning(state).tiles.map(t => key(t.x, t.y)));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const t = tileAt(state, x, y), px = x * TILE, py = y * TILE;
-    ctx.fillStyle = t.color; ctx.fillRect(px, py, TILE, TILE);
+    // checkerboard + elevation lift: high ground literally stands taller and brighter
+    ctx.fillStyle = (x + y) % 2 ? t.color : t.dark; ctx.fillRect(px, py, TILE, TILE);
+    if (t.elev >= 2) { ctx.fillStyle = "rgba(255,240,200,.28)"; ctx.fillRect(px, py, TILE, 10); }
+    ctx.fillStyle = "rgba(255,255,255,.20)"; ctx.fillRect(px, py, TILE, 3);
+    ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(px, py + TILE - 4, TILE, 4);
     // painterly speckle
     for (let i = 0; i < 7; i++) {
       ctx.fillStyle = hash(x, y, i) > .5 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.08)";
@@ -34,16 +38,28 @@ export function drawBoard(ctx, state, ui, now) {
     }
     ctx.strokeStyle = "rgba(24,32,42,.35)"; ctx.lineWidth = 1; ctx.strokeRect(px + .5, py + .5, TILE - 1, TILE - 1);
   }
-  // movement range: soft dots, never a blanket that hides the board
+  // threat zone (toggle T): red hatch on every tile a foe can strike next turn
+  if (ui.threat) {
+    for (const k of threatZone(state)) {
+      const [x, y] = k.split(",").map(Number);
+      ctx.fillStyle = "rgba(255,45,45,.20)"; ctx.fillRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4);
+      ctx.strokeStyle = "rgba(255,70,70,.55)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x * TILE + 8, y * TILE + TILE - 8); ctx.lineTo(x * TILE + TILE - 8, y * TILE + 8); ctx.stroke();
+    }
+  }
+  // movement range: bold blue diamonds, never a blanket that hides the board
   if (active && active.side === "hero" && !state.over && ui.mode !== "ability") {
     const field = moveField(state, active);
     for (const [k, c] of field.cost) {
       if (c === 0) continue;
       const [x, y] = k.split(",").map(Number);
-      ctx.fillStyle = "rgba(80,200,255,.28)"; ctx.beginPath();
-      ctx.arc(x * TILE + 32, y * TILE + 32, 15, 0, 7); ctx.fill();
-      ctx.fillStyle = "#eaf7ff"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
-      ctx.fillText(c, x * TILE + 32, y * TILE + 36);
+      ctx.fillStyle = "rgba(30,160,255,.42)"; ctx.beginPath();
+      ctx.moveTo(x * TILE + 32, y * TILE + 10); ctx.lineTo(x * TILE + 54, y * TILE + 32);
+      ctx.lineTo(x * TILE + 32, y * TILE + 54); ctx.lineTo(x * TILE + 10, y * TILE + 32); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(190,235,255,.9)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 15px system-ui"; ctx.textAlign = "center";
+      ctx.strokeStyle = "rgba(0,40,80,.85)"; ctx.lineWidth = 3.5;
+      ctx.strokeText(c, x * TILE + 32, y * TILE + 37); ctx.fillText(c, x * TILE + 32, y * TILE + 37);
     }
     ui.field = field;
   }
@@ -143,15 +159,21 @@ function drawUnit(ctx, state, u, active, now) {
     ctx.beginPath(); ctx.arc(cx, cy + bob, 27 + Math.sin(now / 200) * 2, 0, 7); ctx.stroke();
   }
   const body = u.side === "hero" ? u.color : u.color;
-  ctx.fillStyle = body; ctx.strokeStyle = "rgba(12,18,26,.85)"; ctx.lineWidth = 2.5;
-  const s = u.cls === "brute" || u.cls === "captain" ? 1.18 : 1;
-  ctx.beginPath(); ctx.arc(cx, cy - 8 * s + bob, 11 * s, 0, 7); ctx.fill(); ctx.stroke(); // head
-  ctx.beginPath(); // cloak/body trapezoid
-  ctx.moveTo(cx - 14 * s, cy + 20); ctx.lineTo(cx - 8 * s, cy + 2 + bob);
-  ctx.lineTo(cx + 8 * s, cy + 2 + bob); ctx.lineTo(cx + 14 * s, cy + 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = body; ctx.strokeStyle = "rgba(12,18,26,.9)"; ctx.lineWidth = 3;
+  const s = u.cls === "brute" || u.cls === "captain" ? 1.45 : 1.28; // big silhouettes, readable shrunk
+  ctx.beginPath(); ctx.arc(cx, cy - 10 * s + bob, 11 * s, 0, 7); ctx.fill(); ctx.stroke(); // head
+  ctx.fillStyle = "#ffe3c2"; ctx.beginPath(); ctx.arc(cx, cy - 9 * s + bob, 7.5 * s, 0, 7); ctx.fill(); // face
+  ctx.fillStyle = "#16202c";
+  ctx.beginPath(); ctx.arc(cx - 3 * s, cy - 10 * s + bob, 1.4 * s, 0, 7); ctx.arc(cx + 3 * s, cy - 10 * s + bob, 1.4 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = body;
+  ctx.beginPath(); // cloak/body trapezoid with a bright chest stripe
+  ctx.moveTo(cx - 15 * s, cy + 21); ctx.lineTo(cx - 9 * s, cy + 1 + bob);
+  ctx.lineTo(cx + 9 * s, cy + 1 + bob); ctx.lineTo(cx + 15 * s, cy + 21); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(cx - 2 * s, cy + 3 + bob, 4 * s, 16);
   ctx.fillStyle = "#16202c";
   const g = { warden: drawShield, needle: drawBow, bellringer: drawBell, sapper: drawBarrel, tidecaller: drawStaff,
-              raider: drawBlade, arbalest: drawBolt, brute: drawFists, hexer: drawHood, captain: drawCrown }[u.cls];
+              raider: drawBlade, arbalest: drawBolt, brute: drawFists, hexer: drawHood, captain: drawCrown,
+              lancer: drawLance, tidehound: drawHound, bombardier: drawMortar }[u.cls];
   if (g) g(ctx, cx, cy + bob, s);
   // name + HP bar + status
   ctx.font = "800 11px system-ui"; ctx.textAlign = "center";
@@ -166,7 +188,11 @@ function drawUnit(ctx, state, u, active, now) {
   if (u.marked) { ctx.strokeStyle = "#7fd4c1"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy - 6 + bob, 17, 0, 7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx - 22, cy - 6 + bob); ctx.lineTo(cx + 22, cy - 6 + bob); ctx.stroke(); }
   if (u.slowed) { ctx.font = "13px system-ui"; ctx.fillText("🕸", cx + 20, cy - 14 + bob); }
+  if (u.overwatch) { ctx.font = "16px system-ui"; ctx.fillText("👁", cx + 22, cy - 22 + bob); }
 }
+function drawLance(ctx, cx, cy) { ctx.strokeStyle = "#f2e3c9"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx+4, cy+20); ctx.lineTo(cx+26, cy-24); ctx.stroke(); ctx.fillStyle = "#e4572e"; ctx.beginPath(); ctx.moveTo(cx+26, cy-24); ctx.lineTo(cx+18, cy-12); ctx.lineTo(cx+28, cy-10); ctx.closePath(); ctx.fill(); }
+function drawHound(ctx, cx, cy) { ctx.fillStyle = "#0e7c8c"; ctx.beginPath(); ctx.moveTo(cx-14, cy-18); ctx.lineTo(cx-8, cy-30); ctx.lineTo(cx-3, cy-18); ctx.moveTo(cx+3, cy-18); ctx.lineTo(cx+9, cy-30); ctx.lineTo(cx+14, cy-18); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+function drawMortar(ctx, cx, cy) { ctx.fillStyle = "#3b2d4d"; ctx.beginPath(); ctx.arc(cx+16, cy+8, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffd166"; ctx.font = "900 13px system-ui"; ctx.fillText("✦", cx+16, cy+13); }
 function drawShield(ctx, cx, cy) { ctx.fillStyle = "#8a5a2b"; ctx.beginPath(); ctx.moveTo(cx+8,cy-2); ctx.lineTo(cx+22,cy-2); ctx.lineTo(cx+20,cy+16); ctx.lineTo(cx+15,cy+22); ctx.lineTo(cx+10,cy+16); ctx.closePath(); ctx.fill(); ctx.stroke(); }
 function drawBow(ctx, cx, cy) { ctx.strokeStyle = "#3b2d20"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx+14, cy+4, 15, -1.2, 1.2); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx+19,cy-10); ctx.lineTo(cx+19,cy+18); ctx.stroke(); }
 function drawBell(ctx, cx, cy) { ctx.fillStyle = "#f4d35e"; ctx.beginPath(); ctx.arc(cx+15, cy+6, 9, Math.PI, 0); ctx.lineTo(cx+26, cy+16); ctx.lineTo(cx+4, cy+16); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -183,17 +209,19 @@ export function renderHud(state, ui) {
   const warn = floodWarning(state);
   $("objective").textContent = "🎯 " + state.map.objective;
   $("stats").innerHTML =
-    "<span>🗺 Map <b>" + (c.mapIndex + 1) + "/6</b></span><span>🔁 Round <b>" + state.round + "</b></span>" +
+    "<span>🗺 Map <b>" + (c.mapIndex + 1) + "/12</b></span><span>🔁 Round <b>" + state.round + "</b></span>" +
+    "<span>⭐ Party Lv <b>" + c.partyLevel + "</b> (" + c.partyXp + "/100 XP)</span>" +
     "<span>🌊 Tide <b>" + state.tide + "</b> (rises in " + warn.deathsToNext + " death" + (warn.deathsToNext > 1 ? "s" : "") + ")</span>" +
     "<span>💀 Deaths <b>" + state.deaths + "</b></span><span>🪙 <b>" + c.gold + "g</b></span>" +
-    "<span>🏆 Score <b>" + c.score + "</b></span><span>⚔ <b>" + heroesAlive(state).length + " vs " + foesAlive(state).length + "</b></span>";
+    "<span>🏆 Score <b>" + c.score + "</b></span><span>⚔ <b>" + heroesAlive(state).length + " vs " + foesAlive(state).length + "</b></span>" +
+    (ui.threat ? "<span class='danger'>🔴 THREAT ZONE ON</span>" : "");
   $("tidebar").innerHTML = [0,1,2].map(i =>
     "<div class='tidepip " + (state.tide > i ? "on" : "") + "'>TIDE " + (i + 1) + "<br><small>elev " + i + " drowns</small></div>").join("");
   // initiative queue
   $("queue").innerHTML = "<h3>⏳ Turn order</h3>" + state.order.map((u, i) =>
     "<div class='qrow " + (i === state.turnIdx ? "now" : "") + (u.hp <= 0 ? " dead" : "") + "'>" +
     "<span class='dot' style='background:" + u.color + "'>" + u.glyph + "</span> " + u.name +
-    " <small>" + CLASSES[u.cls].label + " · spd " + u.speed + " · " + Math.max(0, u.hp) + " HP</small>" +
+    " <small>spd " + u.speed + " · " + Math.max(0, u.hp) + "/" + u.maxHp + " HP</small>" +
     (i === state.turnIdx ? " ◀" : "") + "</div>").join("");
   // active unit card
   if (active) {
@@ -215,7 +243,7 @@ export function renderHud(state, ui) {
     const inRange = canAttack(state, active, target);
     $("forecast").innerHTML = "<h3>🎯 Forecast: " + active.name + " → " + target.name + "</h3>" +
       (inRange ?
-        "<div class='big'>" + f.hit + "% hit · " + f.dmg + " dmg" + (f.kill ? " · ☠ KILL" : "") + "</div>" +
+        "<div class='big'>" + f.hit + "% hit · " + f.dmg + " dmg" + (f.kill ? " · ☠ KILL" : "") + (f.flank ? " · ⚔ FLANK!" : "") + "</div>" +
         "<div>Crit " + f.crit + "% for " + f.critDmg + " · Counter " + (f.counter ? f.counter + " dmg" : "none") +
         (f.wet ? " · 💧 target WET (chain-ready)" : "") + "</div>" +
         "<div class='reasons'>" + (f.reasons.join(" · ") || "clean shot") + " · target " + target.hp + "/" + target.maxHp + " HP</div>" +
@@ -224,7 +252,7 @@ export function renderHud(state, ui) {
   } else {
     $("forecast").innerHTML = "<h3>🎯 Forecast</h3><div class='reasons'>Hover a foe to preview hit %, damage, crit, counter — and why a shot might miss. " + CONTENT_LINE + ".</div>";
   }
-  $("log").innerHTML = "<h3>📜 Ledger of the fight</h3>" + state.log.slice(0, 9).map(l => "<div>" + l + "</div>").join("");
+  $("log").innerHTML = "<h3>📜 Ledger of the fight</h3>" + state.log.slice(0, 5).map(l => "<div>" + l + "</div>").join("");
   $("abilityBtn").textContent = active && active.side === "hero"
     ? "✨ " + ({ shieldbash: "Shield-bash", mark: "Mark", toll: "Toll the bell", saltcharge: "Salt charge", chain: "Chain / Mend" }[active.ability] || "Ability") +
       (active.cooldown ? " (" + active.cooldown + ")" : " [Q]")

@@ -82,6 +82,22 @@ export function canAttack(state, atk, def) {
   return true;
 }
 
+// Flank: an ally of the attacker standing beside the defender opens the guard.
+// +15 hit, +2 damage, +10 crit — positioning you can see in the forecast before you commit.
+export function flankBonus(state, atk, def) {
+  const allyBeside = state.units.some(u => u.hp > 0 && u.side === atk.side && u !== atk && dist(u, def) === 1);
+  return allyBeside ? { hit: 15, dmg: 2, crit: 10 } : { hit: 0, dmg: 0, crit: 0 };
+}
+// Threat zone: every tile inside a living foe's weapon range right now — step there and you can be hit.
+// The danger overlay paints these red so a move is never a blind step into a kill.
+export function threatZone(state) {
+  const tiles = new Set();
+  for (const foe of state.units.filter(u => u.hp > 0 && u.side === "foe")) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+      if (Math.abs(x - foe.x) + Math.abs(y - foe.y) <= foe.range) tiles.add(key(x, y));
+  }
+  return tiles;
+}
 // The forecast panel and the resolver share this one function — preview never lies.
 export function forecast(state, atk, def) {
   const ta = tileAt(state, atk.x, atk.y), td = tileAt(state, def.x, def.y);
@@ -94,15 +110,17 @@ export function forecast(state, atk, def) {
   if (elevDiff < 0) { hit += 10 * elevDiff; reasons.push("shooting uphill " + 10 * elevDiff); }
   if (atk.slowed) { hit -= 15; reasons.push("slowed −15"); }
   if (td.flooded) { hit += 10; reasons.push("target wading +10"); }
+  const flank = flankBonus(state, atk, def);
+  if (flank.hit) { hit += flank.hit; reasons.push("FLANK +15 hit +2 dmg"); }
   hit = Math.max(5, Math.min(98, hit));
   let armor = def.armor;
   const wardenNear = state.units.some(u => u.hp > 0 && u.side === def.side && u.cls === "warden" && u !== def && dist(u, def) === 1);
   if (wardenNear) { armor += 2; reasons.push("warden shield +2 armor"); }
-  const dmg = Math.max(1, atk.dmg - armor);
-  const crit = atk.crit + (def.marked ? 20 : 0);
+  const dmg = Math.max(1, atk.dmg - armor) + flank.dmg;
+  const crit = atk.crit + (def.marked ? 20 : 0) + flank.crit;
   const counter = def.hp > 0 && canAttack(state, def, atk)
     ? Math.max(1, Math.ceil((def.dmg - atk.armor) / 2)) : 0;
-  return { hit, dmg, crit, critDmg: dmg * 2, counter, reasons, kill: dmg >= def.hp, wet: isWet(state, def) };
+  return { hit, dmg, crit, critDmg: dmg * 2, counter, reasons, kill: dmg >= def.hp, wet: isWet(state, def), flank: flank.hit > 0 };
 }
 
 // Tide: every death is a debt. Two debts = one tide level. Low ground drowns first.

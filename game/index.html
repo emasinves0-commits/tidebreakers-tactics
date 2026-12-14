@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TIDEBREAKERS — every kill raises the tide that drowns your own high ground</title>
+<title>TIDEBREAKERS II — every kill raises the tide that drowns your own high ground: 12 maps, flank + overwatch</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
-  <div class="brand">🌊 TIDEBREAKERS <span>every kill raises the tide that drowns your own high ground · 6 maps · 5 hero classes · 5 foe kinds · 6 upgrades</span></div>
+  <div class="brand">🌊 TIDEBREAKERS II <span>every kill raises the tide that drowns your own high ground · 12 maps · 5 heroes · 8 foe kinds · 12 upgrades · flank + overwatch</span></div>
   <div id="objective"></div>
   <div id="stats"></div>
 </header>
@@ -18,15 +18,19 @@
     <div id="tidebar"></div>
     <div class="panel legend">
       <h3>🗺 Terrain ledger</h3>
-      <div>🌲 Pine cover −20 hit · 🧱 Ruin −30 · ⛰ High rock +10 hit</div>
-      <div>▮ pips = elevation · dashed blue = floods next</div>
-      <div>💧 WET foes chain lightning · 🌊 flood bites 3 HP</div>
+      <div>🌲 Pine −20 hit · 🧱 Ruin −30 · ⛰ High rock +10</div>
+      <div>⚔ FLANK +15 hit/+2 dmg · 👁 Overwatch [O]</div>
+      <div>🔴 Threat zone [T] · ↩ Undo move [U] · ⭐ Party levels</div>
+      <div>💧 WET = chain lightning · 🌊 flood bites 3 HP</div>
     </div>
   </aside>
   <section id="stage">
     <canvas id="board" width="768" height="576"></canvas>
     <div id="actions">
       <button id="abilityBtn">✨ Ability [Q]</button>
+      <button id="watchBtn">👁 Overwatch [O]</button>
+      <button id="threatBtn">🔴 Threat [T]</button>
+      <button id="undoBtn">↩ Undo [U]</button>
       <button id="endBtn">⏭ End turn [Space]</button>
       <button id="helpBtn">📖 Help [H]</button>
       <button id="restartBtn">↻ Restart map</button>

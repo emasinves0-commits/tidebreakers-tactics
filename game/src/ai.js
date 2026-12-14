@@ -1,6 +1,6 @@
 // ai.js — foe brains: seek high ground as the tide rises, focus the wounded.
 import { canAttack, dist, forecast, moveField, tileAt } from "./rules.js";
-import { heroesAlive, log, resolveAttack } from "./state.js";
+import { heroesAlive, log, resolveAttack, triggerOverwatch } from "./state.js";
 
 // Score a destination tile for a foe: dry, high, in cover, close to prey.
 function tileScore(state, unit, x, y, prey) {
@@ -37,6 +37,7 @@ export function foeTakeTurn(state, unit) {
       log(state, "➤ " + unit.name + " moves to " + tileAt(state, bestTile.x, bestTile.y).name.toLowerCase() +
           (tileAt(state, bestTile.x, bestTile.y).elev >= 2 ? " (high ground)" : "") + ".");
       unit.x = bestTile.x; unit.y = bestTile.y;
+      triggerOverwatch(state, unit); // heroes on overwatch shoot the mover mid-stride
     }
     targets = heroesAlive(state).filter(h => canAttack(state, unit, h));
     best = targets.sort((a, b) => a.hp - b.hp)[0];
